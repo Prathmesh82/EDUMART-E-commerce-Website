@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role, academic information, and settings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique user ID" },
+        "email": { "type": "string", "description": "User email address", "format": "email" },
+        "name": { "type": "string", "description": "Display name of the student or seller", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["student", "seller"], "description": "Access role" },
+        "institution": { "type": "string", "description": "School, college, or university name", "maxLength": 150 },
+        "studentId": { "type": "string", "description": "Student roll or registration number", "maxLength": 50 },
+        "academicProfile": {
+          "type": "object",
+          "description": "Academic class, stage, board, and course details"
+        },
+        "createdAt": { "type": "string", "description": "ISO timestamp of account creation" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last update" }
+      },
+      "required": ["id", "email", "name", "role"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Academic textbook, study kit, stationery, or lab hardware item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique product SKU / ID" },
+        "name": { "type": "string", "description": "Product title", "maxLength": 200 },
+        "brand": { "type": "string", "description": "Publisher or manufacturer", "maxLength": 100 },
+        "category": { "type": "string", "description": "Academic product category", "maxLength": 60 },
+        "stage": { "type": "string", "description": "Education level stage", "maxLength": 50 },
+        "priceUSD": { "type": "number", "description": "Price in USD" },
+        "priceINR": { "type": "number", "description": "Price in Indian Rupees (INR)" },
+        "rating": { "type": "number", "description": "Average student rating (1-5)" },
+        "reviewsCount": { "type": "number", "description": "Total number of student reviews" },
+        "formatOrType": { "type": "string", "description": "Physical binding or equipment type" },
+        "stockQuantity": { "type": "number", "description": "Units available in warehouse" },
+        "inStock": { "type": "boolean", "description": "Availability flag" },
+        "description": { "type": "string", "description": "Detailed syllabus alignment notes", "maxLength": 2000 },
+        "image": { "type": "string", "description": "Image URL or asset identifier" },
+        "sellerId": { "type": "string", "description": "UID of the publishing seller" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of listing creation" }
+      },
+      "required": ["id", "name", "brand", "category", "priceUSD", "priceINR"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Academic course material order placed by a student",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique Order ID" },
+        "userId": { "type": "string", "description": "UID of the student who placed the order" },
+        "items": { "type": "array", "description": "Ordered products with quantities" },
+        "totalUSD": { "type": "number", "description": "Total order amount in USD" },
+        "totalINR": { "type": "number", "description": "Total order amount in INR" },
+        "currency": { "type": "string", "enum": ["USD", "INR"] },
+        "status": { 
+          "type": "string", 
+          "enum": ["Processing", "Dispatched", "In Transit", "Delivered", "Cancelled"],
+          "description": "Fulfillment status"
+        },
+        "shippingAddress": { "type": "object", "description": "Delivery address" },
+        "trackingNumber": { "type": "string", "description": "Courier AWB tracking number" },
+        "courierPartner": { "type": "string", "description": "Courier service name" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of order creation" }
+      },
+      "required": ["id", "userId", "items", "status", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Verified student rating and textbook review",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique review ID" },
+        "productId": { "type": "string", "description": "ID of the reviewed product" },
+        "userId": { "type": "string", "description": "UID of the student author" },
+        "userName": { "type": "string", "description": "Author name", "maxLength": 100 },
+        "academicLevel": { "type": "string", "description": "Class/Course info", "maxLength": 100 },
+        "rating": { "type": "number", "description": "Star rating 1 to 5" },
+        "title": { "type": "string", "description": "Review headline", "maxLength": 150 },
+        "comment": { "type": "string", "description": "Detailed review text", "maxLength": 1500 },
+        "helpfulCount": { "type": "number", "description": "Upvote count" },
+        "recommendedUse": { "type": "string", "description": "Exam prep / classwork tag", "maxLength": 100 },
+        "verifiedPurchase": { "type": "boolean", "description": "Verified student flag" },
+        "createdAt": { "type": "string", "description": "Creation timestamp" }
+      },
+      "required": ["id", "productId", "userId", "userName", "rating", "comment"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "A textbook or study kit saved by a student for later",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Product ID or unique item reference" },
+        "productId": { "type": "string", "description": "Product SKU ID" },
+        "userId": { "type": "string", "description": "UID of the student owner" },
+        "productName": { "type": "string", "description": "Saved product name", "maxLength": 200 },
+        "priceUSD": { "type": "number", "description": "Price in USD" },
+        "priceINR": { "type": "number", "description": "Price in INR" },
+        "image": { "type": "string", "description": "Product thumbnail" },
+        "category": { "type": "string", "description": "Subject category" },
+        "grade": { "type": "string", "description": "Academic grade tag" },
+        "addedAt": { "type": "string", "description": "ISO timestamp when saved" },
+        "note": { "type": "string", "description": "Optional student study note", "maxLength": 300 }
+      },
+      "required": ["id", "productId", "userId", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Student and publisher profiles, academic preferences, and addresses"
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Academic textbook catalog, starter packages, and educational supplies"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Course material orders and delivery tracking records"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Student textbook reviews and syllabus recommendations"
+    },
+    "/users/{userId}/wishlist/{wishlistId}": {
+      "schema": "WishlistItem",
+      "description": "Student saved items and wishlist study materials"
+    }
+  }
+}

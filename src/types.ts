@@ -1,10 +1,12 @@
 export type UserRole = 'student' | 'seller';
 
 export type StudentViewMode = 
+  | 'student-home'
   | 'student-dashboard' 
   | 'student-catalog' 
   | 'student-product-detail' 
   | 'student-orders' 
+  | 'student-wishlist'
   | 'student-profile' 
   | 'student-notifications' 
   | 'student-settings';
@@ -267,3 +269,13 @@ export interface AuthState {
   isLoading: boolean;
   error: string | null;
 }
+
+export interface WishlistItem {
+  id: string; // usually product.id
+  productId: string;
+  userId?: string;
+  product: Product;
+  addedAt: string;
+  notes?: string;
+}
+

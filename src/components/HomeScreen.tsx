@@ -34,6 +34,8 @@ interface HomeScreenProps {
   onBecomeSeller: () => void;
   onViewAllRecommended: () => void;
   currency: 'USD' | 'INR';
+  wishlistProductIds?: string[];
+  onToggleWishlist?: (product: Product) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -47,6 +49,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onBecomeSeller,
   onViewAllRecommended,
   currency,
+  wishlistProductIds = [],
+  onToggleWishlist,
 }) => {
   const [searchKeywords, setSearchKeywords] = useState('');
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -199,6 +203,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           onAddToCart={onAddToCart}
           onProductClick={onOpenProduct}
           currency={currency}
+          wishlistProductIds={wishlistProductIds}
+          onToggleWishlist={onToggleWishlist}
         />
       </div>
 

@@ -14,7 +14,8 @@ import {
   Send,
   Sparkles,
   UserCheck,
-  Check
+  Check,
+  Heart
 } from 'lucide-react';
 import { Product, ProductReview } from '../types';
 import { getProductReviews, saveProductReview } from '../data/mockReviews';
@@ -25,6 +26,8 @@ interface ProductDetailModalProps {
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
   currency: 'USD' | 'INR';
+  wishlistProductIds?: string[];
+  onToggleWishlist?: (product: Product) => void;
 }
 
 const RATING_DESCRIPTIONS = [
@@ -50,6 +53,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onClose,
   onAddToCart,
   currency,
+  wishlistProductIds = [],
+  onToggleWishlist,
 }) => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'overview' | 'reviews'>('overview');
@@ -242,6 +247,21 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            {onToggleWishlist && (
+              <button
+                id="modal-wishlist-header-btn"
+                onClick={() => onToggleWishlist(product)}
+                className={`p-2 rounded-full border transition cursor-pointer ${
+                  wishlistProductIds.includes(product.id)
+                    ? 'bg-rose-50 border-rose-200 text-rose-600'
+                    : 'bg-slate-50 text-slate-600 hover:text-rose-600 hover:bg-rose-50 border-slate-200'
+                }`}
+                title={wishlistProductIds.includes(product.id) ? 'Remove from Saved' : 'Save for later'}
+                aria-label="Save for later"
+              >
+                <Heart className={`w-4 h-4 ${wishlistProductIds.includes(product.id) ? 'fill-rose-500 text-rose-500' : ''}`} />
+              </button>
+            )}
             <button
               id="modal-share-btn"
               onClick={handleShare}
@@ -452,6 +472,24 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       <ShoppingCart className="w-4 h-4" />
                       <span>Add to Study Bag</span>
                     </button>
+
+                    {onToggleWishlist && (
+                      <button
+                        id="modal-wishlist-action-btn"
+                        onClick={() => onToggleWishlist(product)}
+                        className={`px-4 py-3.5 rounded-xl border font-semibold text-sm transition flex items-center gap-2 cursor-pointer ${
+                          wishlistProductIds.includes(product.id)
+                            ? 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200'
+                        }`}
+                        title={wishlistProductIds.includes(product.id) ? 'Remove from Saved' : 'Save for later'}
+                      >
+                        <Heart className={`w-4 h-4 ${wishlistProductIds.includes(product.id) ? 'fill-rose-500 text-rose-500' : ''}`} />
+                        <span className="hidden sm:inline">
+                          {wishlistProductIds.includes(product.id) ? 'Saved' : 'Save'}
+                        </span>
+                      </button>
+                    )}
                   </div>
 
                   {copied && (

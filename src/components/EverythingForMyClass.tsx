@@ -20,7 +20,8 @@ import {
   RotateCcw,
   Star,
   Zap,
-  Tag
+  Tag,
+  Heart
 } from 'lucide-react';
 import { searchAndRankProducts } from '../utils/academicSearchParser';
 
@@ -31,6 +32,8 @@ interface EverythingForMyClassProps {
   onAddToCart: (product: Product) => void;
   onProductClick: (product: Product) => void;
   currency: 'USD' | 'INR';
+  wishlistProductIds?: string[];
+  onToggleWishlist?: (product: Product) => void;
 }
 
 export const EverythingForMyClass: React.FC<EverythingForMyClassProps> = ({
@@ -39,7 +42,9 @@ export const EverythingForMyClass: React.FC<EverythingForMyClassProps> = ({
   onOpenProfileSelector,
   onAddToCart,
   onProductClick,
-  currency
+  currency,
+  wishlistProductIds = [],
+  onToggleWishlist
 }) => {
   const [activeCategoryTab, setActiveCategoryTab] = useState<string>('All');
   const [addedKitId, setAddedKitId] = useState<string | null>(null);
@@ -314,6 +319,33 @@ export const EverythingForMyClass: React.FC<EverythingForMyClassProps> = ({
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/90 text-slate-800 backdrop-blur-sm shadow-sm">
                         {product.category}
                       </span>
+                    </div>
+
+                    <div className="absolute top-2 right-2 z-10">
+                      {onToggleWishlist && (
+                        <button
+                          id={`wishlist-btn-class-${product.id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleWishlist(product);
+                          }}
+                          className={`p-1.5 rounded-full shadow-sm backdrop-blur-md transition cursor-pointer ${
+                            wishlistProductIds.includes(product.id)
+                              ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                              : 'bg-white/90 text-slate-400 hover:text-rose-600 hover:bg-white'
+                          }`}
+                          title={wishlistProductIds.includes(product.id) ? 'Remove from Saved' : 'Save for later'}
+                          aria-label="Save for later"
+                        >
+                          <Heart
+                            className={`w-3.5 h-3.5 transition ${
+                              wishlistProductIds.includes(product.id)
+                                ? 'fill-rose-500 text-rose-500 scale-110'
+                                : 'text-slate-500 hover:text-rose-600'
+                            }`}
+                          />
+                        </button>
+                      )}
                     </div>
 
                     <div className="absolute bottom-2 right-2 bg-white/95 backdrop-blur-sm px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-800 flex items-center gap-1 shadow-sm">

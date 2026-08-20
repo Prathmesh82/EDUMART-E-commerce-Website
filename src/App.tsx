@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { 
   StudentViewMode, 
@@ -6,7 +6,8 @@ import {
   Product, 
   CartItem, 
   AcademicProfile, 
-  AppNotification 
+  AppNotification,
+  WishlistItem
 } from './types';
 import { INITIAL_PRODUCTS } from './data/mockProducts';
 import { DEFAULT_ACADEMIC_PROFILE } from './data/educationHierarchy';
@@ -15,6 +16,7 @@ import { Forbidden403Screen } from './components/auth/Forbidden403Screen';
 import { StudentHeader } from './components/student/StudentHeader';
 import { StudentOrdersView } from './components/student/StudentOrdersView';
 import { StudentProfileView } from './components/student/StudentProfileView';
+import { StudentWishlistView } from './components/student/StudentWishlistView';
 import { SellerHeader } from './components/seller/SellerHeader';
 import { SellerDashboardView } from './components/seller/SellerDashboardView';
 import { HomeScreen } from './components/HomeScreen';
@@ -24,6 +26,12 @@ import { ProductDetailModal } from './components/ProductDetailModal';
 import { CheckoutModal } from './components/CheckoutModal';
 import { Footer } from './components/Footer';
 import { api } from './utils/api';
+import { 
+  getStudentWishlist, 
+  saveStudentWishlistItem, 
+  removeStudentWishlistItem, 
+  syncUserProfileToFirestore 
+} from './firebase/config';
 import { CheckCircle2, X } from 'lucide-react';
 
 function AppContent() {
@@ -37,6 +45,24 @@ function AppContent() {
   );
   const [cart, setCart] = useState<CartItem[]>([
     { product: INITIAL_PRODUCTS[0], quantity: 1 },
+  ]);
+  const [wishlist, setWishlist] = useState<WishlistItem[]>([
+    {
+      id: INITIAL_PRODUCTS[1].id,
+      productId: INITIAL_PRODUCTS[1].id,
+      userId: user?.id || 'guest',
+      product: INITIAL_PRODUCTS[1],
+      addedAt: new Date(Date.now() - 86400000).toISOString(),
+      notes: 'Required for next semester lab experiments'
+    },
+    {
+      id: INITIAL_PRODUCTS[2].id,
+      productId: INITIAL_PRODUCTS[2].id,
+      userId: user?.id || 'guest',
+      product: INITIAL_PRODUCTS[2],
+      addedAt: new Date(Date.now() - 172800000).toISOString(),
+      notes: 'Casio model recommended by faculty'
+    }
   ]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -91,11 +117,27 @@ function AppContent() {
     attemptedRoute?: string;
   }>({ isForbidden: false });
 
+  // Load wishlist from Firebase/Local persistence when user changes
+  useEffect(() => {
+    if (isAuthenticated && user?.role === 'student') {
+      getStudentWishlist(user.id).then((saved) => {
+        if (saved && saved.length > 0) {
+          setWishlist(saved);
+        }
+      }).catch((e) => {
+        console.warn('Wishlist load fallback', e);
+      });
+
+      // Sync user profile to Firestore
+      syncUserProfileToFirestore(user);
+    }
+  }, [isAuthenticated, user]);
+
   // Update academic profile when student user logs in or profile changes
   useEffect(() => {
     if (user?.academicProfile) {
       setAcademicProfile(user.academicProfile);
-      setSearchQuery(user.academicProfile.courseOrClass || 'B.Tech CSE');
+      setSearchQuery(user.academicProfile?.courseOrClass || 'B.Tech CSE');
     }
   }, [user]);
 
@@ -154,6 +196,75 @@ function AppContent() {
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
+  // Wishlist / Saved Items Handlers
+  const wishlistProductIds = useMemo(() => {
+    return wishlist.map((item) => item.product.id);
+  }, [wishlist]);
+
+  const handleToggleWishlist = async (product: Product) => {
+    const isSaved = wishlistProductIds.includes(product.id);
+    if (isSaved) {
+      // Remove
+      setWishlist((prev) => prev.filter((item) => item.product.id !== product.id));
+      await removeStudentWishlistItem(user?.id, product.id);
+      showToast(`Removed "${product.name}" from Saved Items.`);
+    } else {
+      // Add
+      const newItem: WishlistItem = {
+        id: product.id,
+        productId: product.id,
+        userId: user?.id || 'guest',
+        product,
+        addedAt: new Date().toISOString(),
+        notes: ''
+      };
+      setWishlist((prev) => [newItem, ...prev.filter((i) => i.productId !== product.id)]);
+      await saveStudentWishlistItem(user?.id, newItem);
+      showToast(`Saved "${product.name}" for later!`);
+    }
+  };
+
+  const handleRemoveFromWishlist = async (productId: string) => {
+    const item = wishlist.find((i) => i.productId === productId);
+    setWishlist((prev) => prev.filter((i) => i.productId !== productId));
+    await removeStudentWishlistItem(user?.id, productId);
+    if (item) {
+      showToast(`Removed "${item.product.name}" from Saved Items.`);
+    }
+  };
+
+  const handleMoveWishlistToCart = async (product: Product) => {
+    handleAddToCart(product, 1);
+    await handleRemoveFromWishlist(product.id);
+  };
+
+  const handleAddAllWishlistToCart = async () => {
+    if (wishlist.length === 0) return;
+    wishlist.forEach((item) => {
+      handleAddToCart(item.product, 1);
+    });
+    // Remove all from wishlist
+    for (const item of wishlist) {
+      await removeStudentWishlistItem(user?.id, item.productId);
+    }
+    setWishlist([]);
+    showToast(`Moved all ${wishlist.length} saved items into your Study Bag!`);
+  };
+
+  const handleUpdateWishlistNote = async (productId: string, note: string) => {
+    setWishlist((prev) =>
+      prev.map((item) => {
+        if (item.productId === productId) {
+          const updated = { ...item, notes: note };
+          saveStudentWishlistItem(user?.id, updated);
+          return updated;
+        }
+        return item;
+      })
+    );
+    showToast('Saved item note updated!');
+  };
+
   const handleSearch = (query: string) => {
     setSearchQuery(query);
     setStudentView('student-catalog');
@@ -167,7 +278,7 @@ function AppContent() {
 
   const handleSelectAcademicProfile = (profile: AcademicProfile) => {
     setAcademicProfile(profile);
-    setSearchQuery(profile.label);
+    setSearchQuery(profile?.courseOrClass || profile.label);
     showToast(`Active profile set to: ${profile.label}`);
   };
 
@@ -273,7 +384,7 @@ function AppContent() {
     );
   }
 
-  // 5. Role: STUDENT PORTAL (Dedicated student dashboard, syllabus selector, orders, cart)
+  // 5. Role: STUDENT PORTAL (Dedicated student dashboard, syllabus selector, wishlist, orders, cart)
   return (
     <div className="min-h-screen flex flex-col bg-white font-sans selection:bg-blue-100 selection:text-blue-900">
       
@@ -293,6 +404,7 @@ function AppContent() {
         currentView={studentView}
         onNavigate={(view) => setStudentView(view)}
         cartCount={totalCartItems}
+        wishlistCount={wishlist.length}
         onOpenCart={() => setIsCartOpen(true)}
         onSearch={handleSearch}
         searchQuery={searchQuery}
@@ -325,6 +437,8 @@ function AppContent() {
               setStudentView('student-catalog');
             }}
             currency={currency}
+            wishlistProductIds={wishlistProductIds}
+            onToggleWishlist={handleToggleWishlist}
           />
         )}
 
@@ -337,6 +451,22 @@ function AppContent() {
             initialSearchQuery={searchQuery}
             selectedCategoryTab={selectedCategoryTab}
             onResetToHome={() => setStudentView('student-home')}
+            wishlistProductIds={wishlistProductIds}
+            onToggleWishlist={handleToggleWishlist}
+          />
+        )}
+
+        {studentView === 'student-wishlist' && (
+          <StudentWishlistView
+            wishlist={wishlist}
+            currency={currency}
+            onRemoveFromWishlist={handleRemoveFromWishlist}
+            onAddToCart={(product) => handleAddToCart(product, 1)}
+            onMoveToCart={handleMoveWishlistToCart}
+            onAddAllToCart={handleAddAllWishlistToCart}
+            onOpenProduct={(product) => setSelectedProduct(product)}
+            onNavigateToCatalog={() => setStudentView('student-catalog')}
+            onUpdateNote={handleUpdateWishlistNote}
           />
         )}
 
@@ -382,12 +512,14 @@ function AppContent() {
         currency={currency}
       />
 
-      {/* Product Detail Modal */}
+      {/* Product Detail Modal with Reviews and Wishlist */}
       <ProductDetailModal
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
         onAddToCart={handleAddToCart}
         currency={currency}
+        wishlistProductIds={wishlistProductIds}
+        onToggleWishlist={handleToggleWishlist}
       />
 
       {/* Student Checkout Modal */}

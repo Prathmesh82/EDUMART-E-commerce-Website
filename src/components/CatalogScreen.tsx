@@ -15,7 +15,8 @@ import {
   Check,
   Search,
   Sparkles,
-  RotateCcw
+  RotateCcw,
+  Heart
 } from 'lucide-react';
 import { Product, FilterState } from '../types';
 import { CATEGORIES_LIST } from '../data/mockProducts';
@@ -29,6 +30,8 @@ interface CatalogScreenProps {
   initialSearchQuery?: string;
   selectedCategoryTab?: string;
   onResetToHome: () => void;
+  wishlistProductIds?: string[];
+  onToggleWishlist?: (product: Product) => void;
 }
 
 export const CatalogScreen: React.FC<CatalogScreenProps> = ({
@@ -39,6 +42,8 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({
   initialSearchQuery = 'Class 10 Science',
   selectedCategoryTab,
   onResetToHome,
+  wishlistProductIds = [],
+  onToggleWishlist,
 }) => {
   const [activeFilterSection, setActiveFilterSection] = useState<'categories' | 'price' | 'brand' | 'rating' | 'availability'>('brand');
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
@@ -507,17 +512,43 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({
                           </span>
                         </div>
 
-                        {/* Top Right Special Badge */}
-                        {product.badge && (
-                          <span className="absolute top-3 right-3 px-2.5 py-0.5 bg-[#FFF1F2] border border-rose-200 text-rose-700 text-[11px] font-bold rounded-md shadow-xs">
-                            {product.badge}
-                          </span>
-                        )}
-                        {product.isStarterBundle && (
-                          <span className="absolute top-3 right-3 px-2.5 py-0.5 bg-emerald-600 text-white text-[11px] font-bold rounded-md shadow-xs">
-                            Starter Kit
-                          </span>
-                        )}
+                        {/* Top Right Special Badge & Wishlist Button */}
+                        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+                          {product.badge && (
+                            <span className="px-2 py-0.5 bg-[#FFF1F2] border border-rose-200 text-rose-700 text-[11px] font-bold rounded-md shadow-xs">
+                              {product.badge}
+                            </span>
+                          )}
+                          {product.isStarterBundle && (
+                            <span className="px-2 py-0.5 bg-emerald-600 text-white text-[11px] font-bold rounded-md shadow-xs">
+                              Starter Kit
+                            </span>
+                          )}
+                          {onToggleWishlist && (
+                            <button
+                              id={`wishlist-btn-catalog-${product.id}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleWishlist(product);
+                              }}
+                              className={`p-1.5 rounded-full shadow-sm backdrop-blur-md transition cursor-pointer ${
+                                wishlistProductIds.includes(product.id)
+                                  ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                                  : 'bg-white/90 text-slate-400 hover:text-rose-600 hover:bg-white'
+                              }`}
+                              title={wishlistProductIds.includes(product.id) ? 'Remove from Saved' : 'Save for later'}
+                              aria-label="Save product for later"
+                            >
+                              <Heart
+                                className={`w-4 h-4 transition ${
+                                  wishlistProductIds.includes(product.id)
+                                    ? 'fill-rose-500 text-rose-500 scale-110'
+                                    : 'text-slate-500 hover:text-rose-600'
+                                }`}
+                              />
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {/* Card Content */}
