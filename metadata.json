@@ -1,0 +1,6 @@
+{
+  "name": "EduMart",
+  "description": "Educational marketplace with strict role-based access control (RBAC), featuring separate, protected portals for Students and Sellers, 1st Standard to Post-Graduation curriculum mapping, order tracking, and publisher analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
